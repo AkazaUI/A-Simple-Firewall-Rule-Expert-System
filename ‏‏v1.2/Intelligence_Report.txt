@@ -1,0 +1,10 @@
+=======================================
+   LOGIGUARD INTELLIGENCE REPORT
+=======================================
+Total Packets: 2+6
+Allowed: 2 | Denied: 6
+---------------------------------------
+TREATH INTELLIGENCE SUMMARY:
+BRUTE FORCE DETECTED FROM:
+- IP: 192.168.1.100 (Multiple failed attempts)
+=======================================

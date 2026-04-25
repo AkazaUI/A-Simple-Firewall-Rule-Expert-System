@@ -1,0 +1,9 @@
+=======================================
+   FIREWALL AUTOMATION REPORT
+=======================================
+Total Packets Processed: 5
+Allowed: 2
+Denied:  3
+Status: [CRITICAL] Immediate action required!
+=======================================
+Generated on: 2026-04-24
