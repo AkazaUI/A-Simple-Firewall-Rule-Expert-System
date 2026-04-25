@@ -3,14 +3,12 @@
 
 default_report_file('Final_Security_Report.txt').
 
-% القواعد الأمنية
 rule(1, deny, "192.168.1.50", _, _, _, high).
 rule(2, allow, "10.0.0.5", _, 22, tcp, low).
 rule(3, deny, _, _, 22, tcp, medium).
 rule(4, allow, _, _, 80, tcp, low).
 rule(5, allow, _, _, 443, tcp, low).
 rule(6, deny, _, "8.8.8.8", _, udp, low).
-
 default_policy(deny).
 
 analyze_packet(Src, Dst, Port, Proto, Seq) :-
@@ -36,23 +34,28 @@ process_rows([packet(Src, Dst, Port, Proto)|T], Seq) :-
 append_report_to_file(FileName) :-
     open(FileName, append, Stream),
     get_time(TS), format_time(string(DS), "%Y-%m-%d %H:%M:%S", TS),
-    
     format(Stream, "~n---------------------------------------------------------------------------~n", []),
-    format(Stream, " LOGIGUARD SECURITY REPORT | Timestamp: ~w~n", [DS]),
+    format(Stream, " LOGIGUARD AGGREGATED REPORT | Timestamp: ~w~n", [DS]),
     format(Stream, "---------------------------------------------------------------------------~n", []),
-    format(Stream, "~w~t~10| ~w~t~25| ~w~t~45| ~w~t~65| ~w~n", 
-           ['Seq', 'Action', 'Source IP', 'Rule ID', 'Status']),
+    format(Stream, "~w~t~12| ~w~t~25| ~w~t~45| ~w~t~65| ~w~n", 
+           ['Sequences', 'Action', 'Source IP', 'Rule ID', 'Status']),
     format(Stream, "---------------------------------------------------------------------------~n", []),
     
-    write_table_rows(Stream),
+    findall(log(S, A, R, IP), log_entry(S, A, R, IP), LogsList),
+    write_aggregated_rows(LogsList, Stream),
     
     format(Stream, "---------------------------------------------------------------------------~n", []),
     close(Stream),
-    format("✅ Table report appended to: ~w~n", [FileName]).
+    format("✅ Aggregated report appended to: ~w~n", [FileName]).
 
-% التعديل هنا: دمج تحديد الحالة والطباعة داخل قوس واحد لتجنب خطأ forall/3
-write_table_rows(S) :-
-    forall(log_entry(Seq, Action, RID, Src),
-           (   (Action == allow -> Status = 'SAFE' ; Status = 'BLOCK'),
-               format(S, "~w~t~10| ~w~t~25| ~w~t~45| ~w~t~65| [~w]~n", [Seq, Action, Src, RID, Status])
-           )).
+write_aggregated_rows([], _).
+write_aggregated_rows([log(S, A, R, IP) | T], Stream) :-
+    find_end_of_sequence(T, A, R, IP, S, EndS, Remaining),
+    (S == EndS -> SeqRange = S ; format(string(SeqRange), "~w-~w", [S, EndS])),
+    (A == allow -> Status = 'SAFE' ; Status = 'BLOCK'),
+    format(Stream, "~w~t~12| ~w~t~25| ~w~t~45| ~w~t~65| [~w]~n", [SeqRange, A, IP, R, Status]),
+    write_aggregated_rows(Remaining, Stream).
+
+find_end_of_sequence([log(S2, A, R, IP) | T], A, R, IP, _, EndS, Remaining) :-
+    !, find_end_of_sequence(T, A, R, IP, S2, EndS, Remaining).
+find_end_of_sequence(List, _, _, _, LastS, LastS, List).
